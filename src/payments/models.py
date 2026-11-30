@@ -3,9 +3,6 @@ import uuid
 
 
 class Transaction(models.Model):
-    """
-    لاگ دقیق تمامی تراکنش‌های مالی و ارتباط با درگاه پرداخت.
-    """
 
     STATUS_CHOICES = (
         ("PENDING", "Pending Gateway"),  # کاربر به درگاه منتقل شده
@@ -34,7 +31,6 @@ class Transaction(models.Model):
         max_length=20, null=True, blank=True, help_text="شماره کارت ماسک شده"
     )
 
-    # لاگ خطاها برای پیگیری‌های پشتیبانی
     response_code = models.CharField(max_length=50, null=True, blank=True)
     response_message = models.TextField(null=True, blank=True)
 
