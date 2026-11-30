@@ -1,23 +1,20 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
 
 class SMSLog(models.Model):
-    """
-    لاگ و تاریخچه تمام پیامک‌های ارسال شده به کاربران (OTP, بلیت و ...)
-    """
+    """Audit log recording all outbound SMS messages and provider responses."""
+
     STATUS_CHOICES = (
-        ('PENDING', 'Pending'),
-        ('SENT', 'Sent Successfully'),
-        ('FAILED', 'Failed to Send'),
+        ("PENDING", "Pending"),
+        ("SENT", "Sent Successfully"),
+        ("FAILED", "Failed to Send"),
     )
+
     phone_number = models.CharField(max_length=15)
     message = models.TextField()
-    
-
-    provider = models.CharField(max_length=50, default='Kavenegar')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
-    
-   
+    provider = models.CharField(max_length=50, default="Kavenegar")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
     provider_response = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -26,10 +23,13 @@ class SMSLog(models.Model):
 
 
 class InAppNotification(models.Model):
-    """
-    نوتیفیکیشن‌های داخل سایت/اپلیکیشن برای اطلاع‌رسانی به کاربران و مدیران
-    """
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
+    """In-app notification delivered to users and cinema administrators."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
     title = models.CharField(max_length=100)
     message = models.TextField()
     is_read = models.BooleanField(default=False)

@@ -17,7 +17,7 @@ def _safe_index_movie(movie: Movie) -> None:
     try:
         index_movie(movie)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        logger.warning('Failed to sync movie %s to Elasticsearch: %s', movie.pk, exc)
+        logger.warning("Failed to sync movie %s to Elasticsearch: %s", movie.pk, exc)
 
 
 def _safe_delete_movie(movie_id: int) -> None:
@@ -25,7 +25,7 @@ def _safe_delete_movie(movie_id: int) -> None:
     try:
         delete_movie_from_index(movie_id)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        logger.warning('Failed to delete movie %s from Elasticsearch: %s', movie_id, exc)
+        logger.warning("Failed to delete movie %s from Elasticsearch: %s", movie_id, exc)
 
 
 @receiver(post_save, sender=Movie)

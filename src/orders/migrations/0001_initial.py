@@ -10,34 +10,98 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('operations', '0001_initial'),
-        ('profiles', '0001_initial'),
+        ("operations", "0001_initial"),
+        ("profiles", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Order',
+            name="Order",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('order_number', models.CharField(db_index=True, max_length=20, unique=True)),
-                ('status', models.CharField(choices=[('PENDING', 'Pending Payment'), ('PAID', 'Paid Successfully'), ('CANCELLED', 'Cancelled (Timeout)'), ('REFUNDED', 'Refunded')], default='PENDING', max_length=20)),
-                ('total_amount', models.DecimalField(decimal_places=0, default=0, max_digits=12)),
-                ('discount_amount', models.DecimalField(decimal_places=0, default=0, max_digits=12)),
-                ('final_amount', models.DecimalField(decimal_places=0, default=0, max_digits=12)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('customer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='orders', to='profiles.customer')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "order_number",
+                    models.CharField(db_index=True, max_length=20, unique=True),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("PENDING", "Pending Payment"),
+                            ("PAID", "Paid Successfully"),
+                            ("CANCELLED", "Cancelled (Timeout)"),
+                            ("REFUNDED", "Refunded"),
+                        ],
+                        default="PENDING",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "total_amount",
+                    models.DecimalField(decimal_places=0, default=0, max_digits=12),
+                ),
+                (
+                    "discount_amount",
+                    models.DecimalField(decimal_places=0, default=0, max_digits=12),
+                ),
+                (
+                    "final_amount",
+                    models.DecimalField(decimal_places=0, default=0, max_digits=12),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "customer",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="orders",
+                        to="profiles.customer",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Ticket',
+            name="Ticket",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('price', models.DecimalField(decimal_places=0, max_digits=10)),
-                ('ticket_code', models.UUIDField(default=uuid.uuid4, editable=False, unique=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tickets', to='orders.order')),
-                ('showtime_seat', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='ticket', to='operations.showtimeseat')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("price", models.DecimalField(decimal_places=0, max_digits=10)),
+                (
+                    "ticket_code",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "order",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="tickets",
+                        to="orders.order",
+                    ),
+                ),
+                (
+                    "showtime_seat",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="ticket",
+                        to="operations.showtimeseat",
+                    ),
+                ),
             ],
         ),
     ]

@@ -1,19 +1,16 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework_simplejwt.exceptions import AuthenticationFailed ,InvalidToken
+from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
 from django.conf import settings
-
-
 
 
 class CookieJWTAuthentication(JWTAuthentication):
     def authenticate(self, request):
         header = self.get_header(request=request)
-        if header is not None :
+        if header is not None:
             return super().authenticate(request=request)
-        cookie_name = settings.SIMPLE_JWT.get('AUTH_COOKIE', 'access_token')
+        cookie_name = settings.SIMPLE_JWT.get("AUTH_COOKIE", "access_token")
         raw_token = request.COOKIES.get(cookie_name)
-        
-        
+
         if raw_token is None:
             return None
         try:

@@ -7,26 +7,22 @@ def is_tenant_manager(user, tenant) -> bool:
         return False
     if user.is_superuser:
         return True
-    if not tenant or tenant.schema_name == 'public':
+    if not tenant or tenant.schema_name == "public":
         return False
 
-    manager_profile = getattr(user, 'manager_profile', None)
-    return bool(
-        manager_profile and getattr(tenant, 'manager_id', None) == manager_profile.id
-    )
+    manager_profile = getattr(user, "manager_profile", None)
+    return bool(manager_profile and getattr(tenant, "manager_id", None) == manager_profile.id)
 
 
 def is_tenant_staff(user, tenant) -> bool:
     """Return True if the user has an active Staff profile bound to `tenant`."""
     if not user or not user.is_authenticated:
         return False
-    if not tenant or tenant.schema_name == 'public':
+    if not tenant or tenant.schema_name == "public":
         return False
 
-    staff_profile = getattr(user, 'staff_profile', None)
-    return bool(
-        staff_profile and staff_profile.is_active and staff_profile.cinema_id == tenant.id
-    )
+    staff_profile = getattr(user, "staff_profile", None)
+    return bool(staff_profile and staff_profile.is_active and staff_profile.cinema_id == tenant.id)
 
 
 class IsCinemaManager(BasePermission):
@@ -55,13 +51,13 @@ class IsManagerOrBranchAdmin(BasePermission):
         if is_tenant_manager(request.user, request.tenant):
             return True
 
-        if hasattr(obj, 'branch_admins'):
+        if hasattr(obj, "branch_admins"):
             branch = obj
-        elif hasattr(obj, 'branch'):
+        elif hasattr(obj, "branch"):
             branch = obj.branch
-        elif hasattr(obj, 'hall'):
+        elif hasattr(obj, "hall"):
             branch = obj.hall.branch
-        elif hasattr(obj, 'showtime'):
+        elif hasattr(obj, "showtime"):
             branch = obj.showtime.hall.branch
         else:
             return False
@@ -69,7 +65,7 @@ class IsManagerOrBranchAdmin(BasePermission):
         if not is_tenant_staff(request.user, request.tenant):
             return False
 
-        if branch.branch_admins.model.__name__ == 'Staff':
+        if branch.branch_admins.model.__name__ == "Staff":
             return branch.branch_admins.filter(
                 user_id=request.user.id,
                 is_active=True,

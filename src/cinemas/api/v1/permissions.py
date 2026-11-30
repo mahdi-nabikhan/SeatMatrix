@@ -14,13 +14,11 @@ class IsCinemaManager(BasePermission):
         if user.is_superuser:
             return True
 
-        if not tenant or tenant.schema_name == 'public':
+        if not tenant or tenant.schema_name == "public":
             return False
 
-        manager_profile = getattr(user, 'manager_profile', None)
-        return bool(
-            manager_profile and getattr(tenant, 'manager_id', None) == manager_profile.id
-        )
+        manager_profile = getattr(user, "manager_profile", None)
+        return bool(manager_profile and getattr(tenant, "manager_id", None) == manager_profile.id)
 
 
 class IsCinemaManagerOrStaffForMovie(BasePermission):
@@ -37,14 +35,14 @@ class IsCinemaManagerOrStaffForMovie(BasePermission):
         if user.is_superuser:
             return True
 
-        if not tenant or tenant.schema_name == 'public':
+        if not tenant or tenant.schema_name == "public":
             return False
 
-        manager_profile = getattr(user, 'manager_profile', None)
-        if manager_profile and getattr(tenant, 'manager_id', None) == manager_profile.id:
+        manager_profile = getattr(user, "manager_profile", None)
+        if manager_profile and getattr(tenant, "manager_id", None) == manager_profile.id:
             return True
 
-        staff_profile = getattr(user, 'staff_profile', None)
+        staff_profile = getattr(user, "staff_profile", None)
         if staff_profile and staff_profile.is_active and staff_profile.cinema_id == tenant.id:
             return True
 
@@ -62,6 +60,6 @@ class IsCinemaManagerOrStaffForMovie(BasePermission):
         if request.user.is_superuser:
             return True
 
-        movie = obj.movie if hasattr(obj, 'movie') else obj
-        is_owner_cinema = (movie.created_by_cinema_id == request.tenant.id)
+        movie = obj.movie if hasattr(obj, "movie") else obj
+        is_owner_cinema = movie.created_by_cinema_id == request.tenant.id
         return is_owner_cinema and self._is_tenant_manager_or_staff(request.user, request.tenant)

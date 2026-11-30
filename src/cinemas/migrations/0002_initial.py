@@ -9,24 +9,38 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('cinemas', '0001_initial'),
-        ('profiles', '0001_initial'),
+        ("cinemas", "0001_initial"),
+        ("profiles", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='cinema',
-            name='manager',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='owned_cinema', to='profiles.manager'),
+            model_name="cinema",
+            name="manager",
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="owned_cinema",
+                to="profiles.manager",
+            ),
         ),
         migrations.AddField(
-            model_name='cinemadomain',
-            name='tenant',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='domains', to='cinemas.cinema'),
+            model_name="cinemadomain",
+            name="tenant",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="domains",
+                to="cinemas.cinema",
+            ),
         ),
         migrations.AddField(
-            model_name='movieimage',
-            name='movie',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gallery_images', to='cinemas.movie'),
+            model_name="movieimage",
+            name="movie",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="gallery_images",
+                to="cinemas.movie",
+            ),
         ),
     ]

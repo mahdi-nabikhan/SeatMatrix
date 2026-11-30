@@ -12,28 +12,28 @@ User = get_user_model()
 def public_tenant(db):
     connection.set_schema_to_public()
     tenant, _ = Cinema.objects.get_or_create(
-        schema_name='public',
-        defaults={'name': 'Public Cinema'},
+        schema_name="public",
+        defaults={"name": "Public Cinema"},
     )
     domain, _ = CinemaDomain.objects.get_or_create(
-        domain='testserver',
-        defaults={'tenant': tenant, 'is_primary': True},
+        domain="testserver",
+        defaults={"tenant": tenant, "is_primary": True},
     )
     return tenant, domain
 
 
 @pytest.fixture
 def api_client(public_tenant):
-    return APIClient(HTTP_HOST='testserver')
+    return APIClient(HTTP_HOST="testserver")
 
 
 @pytest.fixture
 def create_user(db):
     def _create(
-        username='profile_user',
-        email='profile@example.com',
-        password='StrongPassword123!',
-        phone_number='+989121234567',
+        username="profile_user",
+        email="profile@example.com",
+        password="StrongPassword123!",
+        phone_number="+989121234567",
     ):
         return User.objects.create_user(
             username=username,
