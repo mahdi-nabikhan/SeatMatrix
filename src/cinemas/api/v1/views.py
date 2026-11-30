@@ -3,7 +3,6 @@ from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from cinemas.models import Cinema
 from django.shortcuts import get_object_or_404
-from rest_framework.parsers import MultiPartParser, FormParser
 from django.db.models import ProtectedError
 from cinemas.recommendations import get_recommended_movies
 from rest_framework.views import APIView

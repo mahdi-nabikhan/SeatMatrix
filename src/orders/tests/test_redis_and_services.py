@@ -5,7 +5,7 @@ from django_tenants.utils import schema_context
 from rest_framework.exceptions import ValidationError
 
 from operations.models import ShowtimeSeat
-from orders.models import Order, Ticket
+from orders.models import Ticket
 from orders.redis_locks import (
     claim_guest_cart,
     get_cart,

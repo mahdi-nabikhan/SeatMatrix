@@ -9,7 +9,7 @@ from promotions.api.v1.serializers import (
     DiscountRuleSerializer,
     PromoPreviewInputSerializer,
 )
-from promotions.models import Coupon, DiscountRule
+from promotions.models import DiscountRule
 
 
 @pytest.mark.django_db(transaction=True)

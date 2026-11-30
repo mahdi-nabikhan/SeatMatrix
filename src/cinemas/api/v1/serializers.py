@@ -1,9 +1,7 @@
 from rest_framework import serializers
-from profiles.models import Manager
 from cinemas.models import Cinema, Movie, MovieImage
 from profiles.api.v1.manager import serializers as manager_serializer
 from django.db import transaction
-from rest_framework.exceptions import NotFound
 
 
 class CinemaRegisterSerializer(serializers.ModelSerializer):

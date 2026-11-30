@@ -43,9 +43,6 @@ def test_movie_search_uses_es_and_falls_back_to_db(api_client):
     assert res_bad.status_code == status.HTTP_400_BAD_REQUEST
 
 
-from django_tenants.utils import schema_context
-
-
 @pytest.mark.django_db(transaction=True)
 def test_movie_save_and_delete_signals_trigger_es_sync(make_tenant):
     tenant, _, _ = make_tenant("test_es_sync", "ES Sync Cinema", "es-sync.lvh.me")

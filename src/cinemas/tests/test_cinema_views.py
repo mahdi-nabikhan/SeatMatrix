@@ -4,7 +4,6 @@ from django.urls import reverse
 from rest_framework import status
 
 from cinemas.models import Cinema
-from profiles.models import Manager
 
 
 @pytest.mark.django_db
