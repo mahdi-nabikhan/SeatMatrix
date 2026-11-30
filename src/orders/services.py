@@ -17,17 +17,27 @@ from orders.redis_locks import (
 
 
 def _generate_order_number() -> str:
+    """Generate a unique 20-character order number prefixed with `ORD-`."""
     timestamp = timezone.now().strftime('%y%m%d%H%M')
     random_part = secrets.token_hex(3).upper()
     return f"ORD-{timestamp}{random_part}"
 
 
-def hold_showtime_seats(
-    *,
-    owner_id: str,
-    showtime_id: int,
-    showtime_seat_ids: list[int],
-) -> dict:
+def hold_showtime_seats(*,owner_id: str,showtime_id: int,showtime_seat_ids: list[int],) -> dict:
+    """Validate seat availability in Postgres and acquire temporary locks in Redis.
+
+    Args:
+        owner_id: Lock owner key (`user:<id>` or `guest:<token>`).
+        showtime_id: Target Showtime primary key.
+        showtime_seat_ids: Non-empty list of ShowtimeSeat IDs to hold.
+
+    Returns:
+        Summary dict containing `showtime_id`, sorted `seat_ids`,
+        `expires_in_seconds`, and `estimated_total`.
+
+    Raises:
+        ValidationError: If seats are empty, invalid, unavailable, or already locked.
+    """
     if not showtime_seat_ids:
         raise ValidationError('حداقل یک صندلی باید انتخاب شود')
 
@@ -63,6 +73,23 @@ def hold_showtime_seats(
 
 @transaction.atomic
 def checkout_cart_to_order(*, customer, coupon_code: str | None = None) -> Order:
+    """Atomically convert a customer's Redis cart into a persisted Order and Tickets.
+
+    Verifies Redis lock ownership, row-locks `ShowtimeSeat` records in Postgres,
+    applies promotions (consuming coupons if chosen), creates `Order` and `Ticket`
+    rows, releases the Redis cart on commit, and dispatches confirmation emails for
+    zero-amount (free) orders.
+
+    Args:
+        customer: `profiles.Customer` instance placing the order.
+        coupon_code: Optional promotional coupon code.
+
+    Returns:
+        The newly created `Order` instance (`PAID` if free, otherwise `PENDING`).
+
+    Raises:
+        ValidationError: If the cart or seat locks expired, or seats are unavailable.
+    """
     owner_id = f"user:{customer.user_id}"
     cart = get_cart(owner_id)
     if not cart:

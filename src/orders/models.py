@@ -2,9 +2,8 @@ from django.db import models
 import uuid
 
 class Order(models.Model):
-    """
-    سفارش اصلی که می‌تواند شامل یک یا چند بلیت (صندلی) باشد.
-    """
+    """Customer order grouping one or more reserved/purchased cinema tickets."""
+
     STATUS_CHOICES = (
         ('PENDING', 'Pending Payment'),
         ('PAID', 'Paid Successfully'),
@@ -32,9 +31,7 @@ class Order(models.Model):
 
 
 class Ticket(models.Model):
-    """
-    هر رکورد از این جدول معادل یک صندلی خریداری شده در یک سفارش است.
-    """
+    """Individual ticket linking an Order to a specific ShowtimeSeat with a unique UUID."""
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='tickets')
     

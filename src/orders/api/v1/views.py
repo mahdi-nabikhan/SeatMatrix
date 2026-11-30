@@ -1,4 +1,5 @@
 import uuid
+
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -14,7 +15,9 @@ from orders.redis_locks import (
     release_cart,
 )
 from orders.services import checkout_cart_to_order, hold_showtime_seats
+
 from .serializers import (
+    CheckoutInputSerializer,
     HoldSeatsInputSerializer,
     LiveSeatSerializer,
     OrderSerializer,
@@ -22,9 +25,9 @@ from .serializers import (
 
 
 def _resolve_owner(request, generate_if_missing: bool = False) -> tuple[str | None, str | None]:
-    """برمی‌گرداند: (owner_id, guest_token)"""
+    """Resolve `(owner_id, guest_token)` from the authenticated user or `X-Guest-Token` header."""
     if request.user and request.user.is_authenticated:
-        return f"user:{request.user.id}", None
+        return f'user:{request.user.id}', None
 
     guest_token = request.headers.get('X-Guest-Token')
     if not guest_token and generate_if_missing:
@@ -34,10 +37,12 @@ def _resolve_owner(request, generate_if_missing: bool = False) -> tuple[str | No
 
 
 class ShowtimeLiveSeatMapApiView(APIView):
-    """نقشه زنده صندلی‌های سانس (وضعیت SOLD از Postgres + قفل‌های فعال از Redis)"""
+    """Return a real-time seat map merging Postgres seat states with active Redis locks."""
+
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, showtime_id):
+        """Build the live seat availability payload for `showtime_id`."""
         showtime = get_object_or_404(Showtime, id=showtime_id)
         owner_id, _ = _resolve_owner(request, generate_if_missing=False)
 
@@ -54,6 +59,8 @@ class ShowtimeLiveSeatMapApiView(APIView):
         for ss in showtime_seats:
             if ss.status == 'SOLD':
                 live_status = 'SOLD'
+            elif ss.status == 'RESERVED':
+                live_status = 'RESERVED'
             elif ss.id in locked_map:
                 live_status = 'RESERVED_BY_ME' if (owner_id and locked_map[ss.id] == owner_id) else 'RESERVED'
             else:
@@ -75,21 +82,20 @@ class ShowtimeLiveSeatMapApiView(APIView):
 
 
 class CartHoldApiView(generics.GenericAPIView):
-    """
-    - GET: مشاهده سبد خرید فعلی در Redis
-    - POST: قفل اتمیک صندلی‌ها در Redis (مهمان یا لاگین‌شده)
-    - DELETE: آزادسازی صندلی‌ها و خالی کردن سبد
-    """
+    """Manage a user's or guest's temporary seat-hold cart stored in Redis."""
+
     permission_classes = [permissions.AllowAny]
     serializer_class = HoldSeatsInputSerializer
 
     def get(self, request):
+        """Return the current Redis cart for the requesting user or guest token."""
         owner_id, _ = _resolve_owner(request, generate_if_missing=False)
         if not owner_id:
             return Response({'cart': None})
         return Response({'cart': get_cart(owner_id)})
 
     def post(self, request):
+        """Atomically lock the requested seats in Redis and return hold metadata."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -109,6 +115,7 @@ class CartHoldApiView(generics.GenericAPIView):
         return response
 
     def delete(self, request):
+        """Release all Redis seat locks and clear the active cart."""
         owner_id, _ = _resolve_owner(request, generate_if_missing=False)
         if owner_id:
             release_cart(owner_id)
@@ -116,10 +123,12 @@ class CartHoldApiView(generics.GenericAPIView):
 
 
 class ClaimGuestCartApiView(APIView):
-    """انتقال سبد و قفل‌های کاربر مهمان به اکانت پس از لاگین"""
+    """Transfer a guest's active Redis cart and seat locks to the authenticated user."""
+
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        """Claim the cart identified by `X-Guest-Token` for `request.user`."""
         guest_token = request.headers.get('X-Guest-Token')
         if not guest_token:
             return Response(
@@ -137,11 +146,14 @@ class ClaimGuestCartApiView(APIView):
         return Response({'detail': 'سبد خرید با موفقیت منتقل شد.', 'cart': cart})
 
 
-class CheckoutApiView(APIView):
-    """تبدیل سبد Redis به Order و Ticket قطعی در Postgres"""
+class CheckoutApiView(generics.GenericAPIView):
+    """Convert the authenticated customer's Redis cart into a persisted Order and Tickets."""
+
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = CheckoutInputSerializer
 
     def post(self, request):
+        """Validate optional coupon input and execute atomic cart checkout."""
         customer = getattr(request.user, 'customer_profile', None)
         if not customer:
             return Response(
@@ -149,16 +161,24 @@ class CheckoutApiView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        order = checkout_cart_to_order(customer=customer)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order = checkout_cart_to_order(
+            customer=customer,
+            coupon_code=serializer.validated_data.get('coupon_code'),
+        )
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 
 class CustomerOrderListApiView(generics.ListAPIView):
-    """لیست سفارش‌های مشتری"""
+    """List all orders belonging to the authenticated customer."""
+
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = OrderSerializer
 
     def get_queryset(self):
+        """Return the requesting customer's orders ordered by newest first."""
         customer = getattr(self.request.user, 'customer_profile', None)
         if not customer:
             return Order.objects.none()
@@ -170,12 +190,14 @@ class CustomerOrderListApiView(generics.ListAPIView):
 
 
 class CustomerOrderDetailApiView(generics.RetrieveAPIView):
-    """جزئیات یک سفارش بر اساس order_number"""
+    """Retrieve a single customer order by `order_number`."""
+
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = OrderSerializer
     lookup_field = 'order_number'
 
     def get_queryset(self):
+        """Scope order lookups strictly to the authenticated customer."""
         customer = getattr(self.request.user, 'customer_profile', None)
         if not customer:
             return Order.objects.none()
