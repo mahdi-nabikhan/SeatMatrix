@@ -4,6 +4,7 @@ from django.conf import settings
 
 
 class GatewayError(Exception):
+    """Raised when a payment gateway request fails or returns a rejection error."""
     def __init__(self, message: str, code: str | None = None):
         super().__init__(message)
         self.message = message
@@ -11,7 +12,7 @@ class GatewayError(Exception):
 
 
 class ZarinpalGateway:
-
+    """HTTP client for ZarinPal v4 payment initiation and verification endpoints."""
     def __init__(self):
         self.merchant_id = settings.ZARINPAL_MERCHANT_ID
         self.sandbox = settings.ZARINPAL_SANDBOX
@@ -22,15 +23,15 @@ class ZarinpalGateway:
         self.verify_url = f'{base}/pg/v4/payment/verify.json'
         self.startpay_url = f'{base}/pg/StartPay/'
 
-    def request_payment(
-        self,
-        *,
-        amount: Decimal,
-        callback_url: str,
-        description: str,
-        email: str | None = None,
-        mobile: str | None = None,
-    ) -> dict:
+    def request_payment(self,*,amount: Decimal,callback_url: str,description: str,email: str | None = None,mobile: str | None = None,) -> dict:
+        """Request a payment authority token and redirect URL from ZarinPal.
+
+        Returns:
+            Dict containing `authority`, `payment_url`, `code`, and `message`.
+
+        Raises:
+            GatewayError: On network failure, invalid JSON, or non-100 gateway response.
+        """
         payload = {
             'merchant_id': self.merchant_id,
             'amount': int(amount),
@@ -69,6 +70,15 @@ class ZarinpalGateway:
         raise GatewayError(err_msg or 'درخواست پرداخت توسط درگاه رد شد.', code=err_code)
 
     def verify_payment(self, *, amount: Decimal, authority: str) -> dict:
+        """Verify a completed ZarinPal payment by `authority` and expected `amount`.
+
+        Returns:
+            Dict with `success` (True for codes 100/101), `code`, `ref_id`,
+            `card_pan`, and `message`.
+
+        Raises:
+            GatewayError: On network failure or invalid JSON response.
+        """
         payload = {
             'merchant_id': self.merchant_id,
             'amount': int(amount),

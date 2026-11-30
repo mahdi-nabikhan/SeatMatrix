@@ -9,6 +9,7 @@ from payments.models import Transaction
 
 
 def _release_order_seats(order: Order) -> None:
+    """Delete an order's tickets and return its ShowtimeSeats to `AVAILABLE`."""
     seat_ids = list(order.tickets.values_list('showtime_seat_id', flat=True))
     order.tickets.all().delete()
     if seat_ids:
@@ -16,6 +17,19 @@ def _release_order_seats(order: Order) -> None:
 
 
 def initiate_payment(*, order: Order, callback_url: str, gateway: ZarinpalGateway | None = None) -> dict:
+    """Create a pending Transaction and request a ZarinPal payment URL for a PENDING order.
+
+    Args:
+        order: Pending `Order` with a positive `final_amount`.
+        callback_url: Absolute tenant-scoped callback URL for gateway verification.
+        gateway: Optional gateway instance for dependency injection/testing.
+
+    Returns:
+        Dict containing the created `transaction`, `authority`, and `payment_url`.
+
+    Raises:
+        ValidationError: If the order is not payable or the gateway rejects the request.
+    """
     if order.status != 'PENDING':
         raise ValidationError({'detail': 'این سفارش در وضعیت انتظار پرداخت نیست.'})
 
@@ -57,12 +71,25 @@ def initiate_payment(*, order: Order, callback_url: str, gateway: ZarinpalGatewa
 
 
 @transaction.atomic
-def verify_payment(
-    *,
-    authority: str,
-    gateway_status: str,
-    gateway: ZarinpalGateway | None = None,
-) -> Transaction:
+def verify_payment(*,authority: str,gateway_status: str,gateway: ZarinpalGateway | None = None,) -> Transaction:
+    """Atomically verify a gateway callback, updating Transaction, Order, and ShowtimeSeats.
+
+    Idempotently returns already-finalized transactions. On successful verification,
+    marks the order `PAID`, sets seats to `SOLD`, and queues confirmation emails on commit.
+    On cancellation or failure, marks the transaction `FAILED`, cancels the order, and
+    releases seats back to `AVAILABLE`.
+
+    Args:
+        authority: Gateway authority token returned in the callback query string.
+        gateway_status: Gateway callback status (`OK` or `NOK`).
+        gateway: Optional gateway instance for dependency injection/testing.
+
+    Returns:
+        The updated `Transaction` instance.
+
+    Raises:
+        ValidationError: If no Transaction exists for `authority`.
+    """
     tx = (
         Transaction.objects.select_for_update()
         .select_related('order')
@@ -76,7 +103,7 @@ def verify_payment(
         return tx
 
     order = Order.objects.select_for_update().get(pk=tx.order_id)
-
+    tx.order = order
     if gateway_status != 'OK':
         tx.status = 'FAILED'
         tx.response_code = 'CANCELLED_BY_USER'

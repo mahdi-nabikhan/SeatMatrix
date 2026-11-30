@@ -9,11 +9,12 @@ from .serializers import PaymentRequestInputSerializer, TransactionSerializer
 
 
 class PaymentRequestApiView(generics.GenericAPIView):
-    """شروع پرداخت برای یک سفارش PENDING و دریافت لینک درگاه ZarinPal"""
+    """Initiate a ZarinPal payment for a customer's PENDING order and return the redirect URL."""
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = PaymentRequestInputSerializer
 
     def post(self, request):
+        """Validate ownership of `order_number`, build tenant callback URL, and start payment."""
         customer = getattr(request.user, 'customer_profile', None)
         if not customer:
             return Response(
@@ -30,7 +31,7 @@ class PaymentRequestApiView(generics.GenericAPIView):
             customer=customer,
         )
 
-        # ساخت خودکار آدرس کال‌بک روی همان دامنه‌ی تننت فعلی (مثلاً http://cinema1.lvh.me:8000/api/v1/payments/verify/)
+        
         callback_url = request.build_absolute_uri(reverse('payment-verify'))
         result = initiate_payment(order=order, callback_url=callback_url)
 
@@ -45,11 +46,12 @@ class PaymentRequestApiView(generics.GenericAPIView):
 
 
 class PaymentVerifyApiView(generics.GenericAPIView):
-    """اندپوینت کال‌بک درگاه زرین‌پال (?Authority=...&Status=OK|NOK)"""
+    """Handle ZarinPal payment verification callback (`?Authority=...&Status=OK|NOK`)."""
     permission_classes = [permissions.AllowAny]
     serializer_class = TransactionSerializer
 
     def get(self, request):
+        """Verify the transaction referenced by `Authority` and return its serialized state."""
         authority = request.query_params.get('Authority')
         gateway_status = request.query_params.get('Status', '')
 
