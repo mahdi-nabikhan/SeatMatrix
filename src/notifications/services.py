@@ -1,10 +1,24 @@
+import logging
+
 from django.utils import timezone
+
 from notifications.models import InAppNotification, SMSLog
 from notifications.providers import get_sms_provider
 from orders.models import Order
 
+logger = logging.getLogger(__name__)
+
 
 def send_ticket_purchase_notifications(*, order_id: int) -> None:
+    """Create an in-app notification and dispatch an SMS confirmation for a PAID order.
+
+    Silently returns if the order does not exist, is not in `PAID` status, or has no
+    associated tickets. Any SMS provider exception is logged and recorded as `FAILED`
+    in `SMSLog`.
+
+    Args:
+        order_id: Primary key of the confirmed `Order`.
+    """
     order = (
         Order.objects.select_related('customer__user')
         .prefetch_related(
@@ -30,7 +44,7 @@ def send_ticket_purchase_notifications(*, order_id: int) -> None:
     )
     ticket_codes = ', '.join(str(t.ticket_code)[:8].upper() for t in tickets)
 
-    title = f'تایید خرید بلیت فیلم {movie_title}'
+    title = f'تایید خرید بلیت فیلم {movie_title}'[:100]
     message = (
         f'سفارش {order.order_number} با موفقیت نهایی شد.\n'
         f'فیلم: {movie_title} | سانس: {local_time}\n'
@@ -54,7 +68,12 @@ def send_ticket_purchase_notifications(*, order_id: int) -> None:
             provider=provider.name,
             status='PENDING',
         )
-        result = provider.send(phone_number=phone, message=message)
-        sms_log.status = 'SENT' if result['success'] else 'FAILED'
-        sms_log.provider_response = result['response']
+        try:
+            result = provider.send(phone_number=phone, message=message)
+            sms_log.status = 'SENT' if result['success'] else 'FAILED'
+            sms_log.provider_response = result['response']
+        except Exception as exc:
+            logger.exception('Failed to send confirmation SMS for order=%s', order.order_number)
+            sms_log.status = 'FAILED'
+            sms_log.provider_response = str(exc)
         sms_log.save(update_fields=['status', 'provider_response'])

@@ -8,6 +8,7 @@ from .serializers import InAppNotificationSerializer
 
 
 class MyNotificationListApiView(generics.ListAPIView):
+    """List the authenticated user's in-app notifications along with their unread count."""
 
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = InAppNotificationSerializer
@@ -26,10 +27,12 @@ class MyNotificationListApiView(generics.ListAPIView):
 
 
 class MarkNotificationReadApiView(APIView):
+    """Mark a single in-app notification belonging to the authenticated user as read."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk: int):
+        """Idempotently set `is_read=True` on notification `pk` and return it."""
         notif = get_object_or_404(InAppNotification, pk=pk, user=request.user)
         if not notif.is_read:
             notif.is_read = True
