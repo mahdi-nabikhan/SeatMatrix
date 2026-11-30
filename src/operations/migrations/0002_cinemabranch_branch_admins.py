@@ -6,14 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('operations', '0001_initial'),
-        ('profiles', '0001_initial'),
+        ("operations", "0001_initial"),
+        ("profiles", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='cinemabranch',
-            name='branch_admins',
-            field=models.ManyToManyField(blank=True, related_name='managed_branches', to='profiles.staff'),
+            model_name="cinemabranch",
+            name="branch_admins",
+            field=models.ManyToManyField(
+                blank=True, related_name="managed_branches", to="profiles.staff"
+            ),
         ),
     ]

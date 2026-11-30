@@ -43,7 +43,6 @@ from .serializers import (
     ShowtimeUpdateSerializer,
 )
 
-
 # ==================== CinemaBranch ====================
 
 
@@ -51,7 +50,7 @@ class CinemaBranchListApiView(generics.ListAPIView):
     """List all active branches belonging to the current cinema tenant."""
 
     serializer_class = CinemaBranchListSerializer
-    queryset = CinemaBranch.objects.filter(is_active=True).select_related('address')
+    queryset = CinemaBranch.objects.filter(is_active=True).select_related("address")
     permission_classes = [permissions.AllowAny]
 
 
@@ -59,7 +58,7 @@ class CinemaBranchDetailApiView(generics.RetrieveAPIView):
     """Retrieve detailed information for a single CinemaBranch with address and gallery."""
 
     serializer_class = CinemaBranchDetailSerializers
-    queryset = CinemaBranch.objects.select_related('address').prefetch_related('gallery_images')
+    queryset = CinemaBranch.objects.select_related("address").prefetch_related("gallery_images")
     permission_classes = [permissions.AllowAny]
 
 
@@ -78,7 +77,7 @@ class CinemaBranchRegisterApiView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(
-            {'detail': 'شعبه با موفقیت ثبت شد', 'data': serializer.data},
+            {"detail": "شعبه با موفقیت ثبت شد", "data": serializer.data},
             status=status.HTTP_201_CREATED,
         )
 
@@ -88,7 +87,7 @@ class CinemaBranchManageApiView(generics.GenericAPIView):
 
     serializer_class = CinemaBranchUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = CinemaBranch.objects.select_related('address')
+    queryset = CinemaBranch.objects.select_related("address")
 
     def put(self, request, pk):
         """Perform a full update of the target CinemaBranch."""
@@ -96,7 +95,7 @@ class CinemaBranchManageApiView(generics.GenericAPIView):
         serializer = self.get_serializer(instance=obj, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({'detail': 'شعبه با موفقیت بروزرسانی شد'}, status=status.HTTP_200_OK)
+        return Response({"detail": "شعبه با موفقیت بروزرسانی شد"}, status=status.HTTP_200_OK)
 
     def patch(self, request, pk):
         """Perform a partial update of the target CinemaBranch."""
@@ -104,19 +103,19 @@ class CinemaBranchManageApiView(generics.GenericAPIView):
         serializer = self.get_serializer(instance=obj, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({'detail': 'شعبه با موفقیت بروزرسانی شد'}, status=status.HTTP_200_OK)
+        return Response({"detail": "شعبه با موفقیت بروزرسانی شد"}, status=status.HTTP_200_OK)
 
     def delete(self, request, pk):
         """Soft-deactivate the branch by setting `is_active=False` (cinema manager only)."""
         if not IsCinemaManager().has_permission(request, self):
             return Response(
-                {'detail': 'فقط مدیر سینما مجاز به حذف شعبه است.'},
+                {"detail": "فقط مدیر سینما مجاز به حذف شعبه است."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         obj = self.get_object()
         obj.is_active = False
-        obj.save(update_fields=['is_active'])
-        return Response({'detail': 'شعبه غیرفعال شد'}, status=status.HTTP_200_OK)
+        obj.save(update_fields=["is_active"])
+        return Response({"detail": "شعبه غیرفعال شد"}, status=status.HTTP_200_OK)
 
 
 class CinemaBranchImageCreateApiView(generics.CreateAPIView):
@@ -132,7 +131,7 @@ class CinemaBranchImageManageApiView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = CinemaBranchImageUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = CinemaBranchImage.objects.select_related('branch')
+    queryset = CinemaBranchImage.objects.select_related("branch")
 
 
 # ==================== Hall ====================
@@ -146,8 +145,8 @@ class HallListApiView(generics.ListAPIView):
 
     def get_queryset(self):
         """Return active halls, narrowing by `branch` query param if supplied."""
-        queryset = Hall.objects.filter(is_active=True).select_related('branch')
-        branch_id = self.request.query_params.get('branch')
+        queryset = Hall.objects.filter(is_active=True).select_related("branch")
+        branch_id = self.request.query_params.get("branch")
         if branch_id:
             queryset = queryset.filter(branch_id=branch_id)
         return queryset
@@ -163,12 +162,12 @@ class HallRegisterApiView(generics.GenericAPIView):
         """Validate payload and create a Hall linked to the specified branch."""
         serializer = self.get_serializer(
             data=request.data,
-            context={'request': request, 'pk': pk},
+            context={"request": request, "pk": pk},
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(
-            {'detail': 'سالن با موفقیت اضافه شد', 'data': serializer.data},
+            {"detail": "سالن با موفقیت اضافه شد", "data": serializer.data},
             status=status.HTTP_201_CREATED,
         )
 
@@ -178,7 +177,7 @@ class HallManageApiView(generics.GenericAPIView):
 
     serializer_class = HallUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = Hall.objects.select_related('branch')
+    queryset = Hall.objects.select_related("branch")
 
     def put(self, request, pk):
         """Perform a full update on the target Hall."""
@@ -186,7 +185,7 @@ class HallManageApiView(generics.GenericAPIView):
         serializer = self.get_serializer(instance=obj, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({'detail': 'سالن با موفقیت بروزرسانی شد'}, status=status.HTTP_200_OK)
+        return Response({"detail": "سالن با موفقیت بروزرسانی شد"}, status=status.HTTP_200_OK)
 
     def patch(self, request, pk):
         """Perform a partial update on the target Hall."""
@@ -194,14 +193,14 @@ class HallManageApiView(generics.GenericAPIView):
         serializer = self.get_serializer(instance=obj, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response({'detail': 'سالن با موفقیت بروزرسانی شد'}, status=status.HTTP_200_OK)
+        return Response({"detail": "سالن با موفقیت بروزرسانی شد"}, status=status.HTTP_200_OK)
 
     def delete(self, request, pk):
         """Soft-deactivate the Hall by setting `is_active=False`."""
         obj = self.get_object()
         obj.is_active = False
-        obj.save(update_fields=['is_active'])
-        return Response({'detail': 'سالن غیرفعال شد'}, status=status.HTTP_200_OK)
+        obj.save(update_fields=["is_active"])
+        return Response({"detail": "سالن غیرفعال شد"}, status=status.HTTP_200_OK)
 
 
 class HallImageCreateApiView(generics.CreateAPIView):
@@ -216,7 +215,7 @@ class HallImageManageApiView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = HallImageUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = HallImage.objects.select_related('hall__branch')
+    queryset = HallImage.objects.select_related("hall__branch")
 
 
 class BranchHallListCreateApiView(generics.ListCreateAPIView):
@@ -231,11 +230,11 @@ class BranchHallListCreateApiView(generics.ListCreateAPIView):
 
     def get_branch(self):
         """Return the CinemaBranch matching `branch_id` or raise 404."""
-        return get_object_or_404(CinemaBranch, id=self.kwargs['branch_id'])
+        return get_object_or_404(CinemaBranch, id=self.kwargs["branch_id"])
 
     def get_permissions(self):
         """Allow GET publicly and restrict POST to the cinema manager or branch admin."""
-        if self.request.method == 'GET':
+        if self.request.method == "GET":
             return [permissions.AllowAny()]
         return [IsManagerOrBranchAdmin()]
 
@@ -246,7 +245,7 @@ class BranchHallListCreateApiView(generics.ListCreateAPIView):
         user = self.request.user
 
         is_manager = IsCinemaManager().has_permission(self.request, self)
-        staff_profile = getattr(user, 'staff_profile', None)
+        staff_profile = getattr(user, "staff_profile", None)
         is_this_branch_admin = bool(
             staff_profile
             and staff_profile.is_active
@@ -270,16 +269,16 @@ class HallDetailApiView(generics.RetrieveUpdateDestroyAPIView):
     GET is public, PUT/PATCH require manager or branch admin, and DELETE is manager-only.
     """
 
-    queryset = Hall.objects.select_related('branch')
+    queryset = Hall.objects.select_related("branch")
     serializer_class = HallSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
-    lookup_url_kwarg = 'hall_id'
+    lookup_url_kwarg = "hall_id"
 
     def get_permissions(self):
         """Apply method-based permissions: AllowAny (GET), IsCinemaManager (DELETE), else admin."""
-        if self.request.method == 'GET':
+        if self.request.method == "GET":
             return [permissions.AllowAny()]
-        if self.request.method == 'DELETE':
+        if self.request.method == "DELETE":
             return [IsCinemaManager()]
         return [IsManagerOrBranchAdmin()]
 
@@ -295,7 +294,9 @@ class SeatListApiView(generics.ListAPIView):
 
     def get_queryset(self):
         """Return seats belonging to `hall_pk` sorted by row and number."""
-        return Seat.objects.filter(hall_id=self.kwargs['hall_pk']).order_by('row_label', 'seat_number')
+        return Seat.objects.filter(hall_id=self.kwargs["hall_pk"]).order_by(
+            "row_label", "seat_number"
+        )
 
 
 class SeatCreateApiView(generics.CreateAPIView):
@@ -317,7 +318,7 @@ class SeatBulkCreateApiView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         created_seats = serializer.save()
         return Response(
-            {'detail': f'{len(created_seats)} صندلی با موفقیت ثبت شد.'},
+            {"detail": f"{len(created_seats)} صندلی با موفقیت ثبت شد."},
             status=status.HTTP_201_CREATED,
         )
 
@@ -327,7 +328,7 @@ class SeatManageApiView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = SeatUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = Seat.objects.select_related('hall__branch')
+    queryset = Seat.objects.select_related("hall__branch")
 
 
 # ==================== Showtime & ShowtimeSeat ====================
@@ -341,10 +342,10 @@ class ShowtimeListApiView(generics.ListAPIView):
 
     def get_queryset(self):
         """Return showtimes filtered by `movie`, `branch`, and `hall` query parameters."""
-        queryset = Showtime.objects.select_related('movie', 'hall__branch').order_by('start_time')
-        movie_id = self.request.query_params.get('movie')
-        branch_id = self.request.query_params.get('branch')
-        hall_id = self.request.query_params.get('hall')
+        queryset = Showtime.objects.select_related("movie", "hall__branch").order_by("start_time")
+        movie_id = self.request.query_params.get("movie")
+        branch_id = self.request.query_params.get("branch")
+        hall_id = self.request.query_params.get("hall")
 
         if movie_id:
             queryset = queryset.filter(movie_id=movie_id)
@@ -359,7 +360,9 @@ class ShowtimeDetailApiView(generics.RetrieveAPIView):
     """Retrieve a Showtime along with its full seat availability map."""
 
     serializer_class = ShowtimeDetailSerializer
-    queryset = Showtime.objects.select_related('movie', 'hall__branch').prefetch_related('showtime_seats__seat')
+    queryset = Showtime.objects.select_related("movie", "hall__branch").prefetch_related(
+        "showtime_seats__seat"
+    )
     permission_classes = [permissions.AllowAny]
 
 
@@ -375,7 +378,7 @@ class ShowtimeManageApiView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = ShowtimeUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = Showtime.objects.select_related('hall__branch')
+    queryset = Showtime.objects.select_related("hall__branch")
 
 
 class ShowtimeSeatStatusUpdateApiView(generics.UpdateAPIView):
@@ -383,7 +386,7 @@ class ShowtimeSeatStatusUpdateApiView(generics.UpdateAPIView):
 
     serializer_class = ShowtimeSeatStatusUpdateSerializer
     permission_classes = [permissions.IsAuthenticated, IsManagerOrBranchAdmin]
-    queryset = ShowtimeSeat.objects.select_related('showtime__hall__branch')
+    queryset = ShowtimeSeat.objects.select_related("showtime__hall__branch")
 
 
 class ActiveMovieShowTimeListApiView(generics.ListAPIView):
@@ -401,8 +404,8 @@ class ActiveMovieShowTimeListApiView(generics.ListAPIView):
                 hall__is_active=True,
                 hall__branch__is_active=True,
             )
-            .select_related('hall__branch')
-            .order_by('start_time')
+            .select_related("hall__branch")
+            .order_by("start_time")
         )
         return (
             Movie.objects.filter(
@@ -411,7 +414,7 @@ class ActiveMovieShowTimeListApiView(generics.ListAPIView):
                 showtimes__hall__is_active=True,
                 showtimes__hall__branch__is_active=True,
             )
-            .prefetch_related(Prefetch('showtimes', queryset=upcoming_showtimes))
+            .prefetch_related(Prefetch("showtimes", queryset=upcoming_showtimes))
             .distinct()
         )
 
@@ -430,18 +433,18 @@ class BranchAdminRegisterApiView(generics.GenericAPIView):
         branch = get_object_or_404(CinemaBranch, id=branch_id)
         serializer = self.get_serializer(
             data=request.data,
-            context={'request': request, 'branch': branch},
+            context={"request": request, "branch": branch},
         )
         serializer.is_valid(raise_exception=True)
         staff = serializer.save()
         return Response(
             {
-                'staff_id': staff.id,
-                'email': staff.user.email,
-                'username': staff.user.username,
-                'shift': staff.shift,
-                'branch_id': branch.id,
-                'branch_name': branch.branch_name,
+                "staff_id": staff.id,
+                "email": staff.user.email,
+                "username": staff.user.username,
+                "shift": staff.shift,
+                "branch_id": branch.id,
+                "branch_name": branch.branch_name,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -455,8 +458,8 @@ class BranchAdminListApiView(generics.ListAPIView):
 
     def get_queryset(self):
         """Return staff admins linked to `branch_id` with prefetched users."""
-        branch = get_object_or_404(CinemaBranch, id=self.kwargs['branch_id'])
-        return branch.branch_admins.select_related('user').all()
+        branch = get_object_or_404(CinemaBranch, id=self.kwargs["branch_id"])
+        return branch.branch_admins.select_related("user").all()
 
 
 class BranchAdminRemoveApiView(generics.DestroyAPIView):

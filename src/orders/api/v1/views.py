@@ -27,9 +27,9 @@ from .serializers import (
 def _resolve_owner(request, generate_if_missing: bool = False) -> tuple[str | None, str | None]:
     """Resolve `(owner_id, guest_token)` from the authenticated user or `X-Guest-Token` header."""
     if request.user and request.user.is_authenticated:
-        return f'user:{request.user.id}', None
+        return f"user:{request.user.id}", None
 
-    guest_token = request.headers.get('X-Guest-Token')
+    guest_token = request.headers.get("X-Guest-Token")
     if not guest_token and generate_if_missing:
         guest_token = str(uuid.uuid4())
 
@@ -48,8 +48,8 @@ class ShowtimeLiveSeatMapApiView(APIView):
 
         showtime_seats = list(
             ShowtimeSeat.objects.filter(showtime=showtime)
-            .select_related('seat')
-            .order_by('seat__row_label', 'seat__seat_number')
+            .select_related("seat")
+            .order_by("seat__row_label", "seat__seat_number")
         )
 
         seat_ids = [ss.id for ss in showtime_seats]
@@ -57,28 +57,34 @@ class ShowtimeLiveSeatMapApiView(APIView):
 
         seats_data = []
         for ss in showtime_seats:
-            if ss.status == 'SOLD':
-                live_status = 'SOLD'
-            elif ss.status == 'RESERVED':
-                live_status = 'RESERVED'
+            if ss.status == "SOLD":
+                live_status = "SOLD"
+            elif ss.status == "RESERVED":
+                live_status = "RESERVED"
             elif ss.id in locked_map:
-                live_status = 'RESERVED_BY_ME' if (owner_id and locked_map[ss.id] == owner_id) else 'RESERVED'
+                live_status = (
+                    "RESERVED_BY_ME" if (owner_id and locked_map[ss.id] == owner_id) else "RESERVED"
+                )
             else:
-                live_status = 'AVAILABLE'
+                live_status = "AVAILABLE"
 
-            seats_data.append({
-                'showtime_seat_id': ss.id,
-                'row_label': ss.seat.row_label,
-                'seat_number': ss.seat.seat_number,
-                'is_vip': ss.seat.is_vip,
-                'status': live_status,
-            })
+            seats_data.append(
+                {
+                    "showtime_seat_id": ss.id,
+                    "row_label": ss.seat.row_label,
+                    "seat_number": ss.seat.seat_number,
+                    "is_vip": ss.seat.is_vip,
+                    "status": live_status,
+                }
+            )
 
-        return Response({
-            'showtime_id': showtime.id,
-            'base_price': showtime.base_price,
-            'seats': LiveSeatSerializer(seats_data, many=True).data,
-        })
+        return Response(
+            {
+                "showtime_id": showtime.id,
+                "base_price": showtime.base_price,
+                "seats": LiveSeatSerializer(seats_data, many=True).data,
+            }
+        )
 
 
 class CartHoldApiView(generics.GenericAPIView):
@@ -91,8 +97,8 @@ class CartHoldApiView(generics.GenericAPIView):
         """Return the current Redis cart for the requesting user or guest token."""
         owner_id, _ = _resolve_owner(request, generate_if_missing=False)
         if not owner_id:
-            return Response({'cart': None})
-        return Response({'cart': get_cart(owner_id)})
+            return Response({"cart": None})
+        return Response({"cart": get_cart(owner_id)})
 
     def post(self, request):
         """Atomically lock the requested seats in Redis and return hold metadata."""
@@ -102,16 +108,16 @@ class CartHoldApiView(generics.GenericAPIView):
         owner_id, guest_token = _resolve_owner(request, generate_if_missing=True)
         result = hold_showtime_seats(
             owner_id=owner_id,
-            showtime_id=serializer.validated_data['showtime_id'],
-            showtime_seat_ids=serializer.validated_data['showtime_seat_ids'],
+            showtime_id=serializer.validated_data["showtime_id"],
+            showtime_seat_ids=serializer.validated_data["showtime_seat_ids"],
         )
 
         if guest_token:
-            result['guest_token'] = guest_token
+            result["guest_token"] = guest_token
 
         response = Response(result, status=status.HTTP_200_OK)
         if guest_token:
-            response['X-Guest-Token'] = guest_token
+            response["X-Guest-Token"] = guest_token
         return response
 
     def delete(self, request):
@@ -129,21 +135,21 @@ class ClaimGuestCartApiView(APIView):
 
     def post(self, request):
         """Claim the cart identified by `X-Guest-Token` for `request.user`."""
-        guest_token = request.headers.get('X-Guest-Token')
+        guest_token = request.headers.get("X-Guest-Token")
         if not guest_token:
             return Response(
-                {'detail': 'هدر X-Guest-Token ارسال نشده است.'},
+                {"detail": "هدر X-Guest-Token ارسال نشده است."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         cart = claim_guest_cart(guest_token=guest_token, user_id=request.user.id)
         if not cart:
             return Response(
-                {'detail': 'سبد خرید معتبری برای این توکن مهمان یافت نشد یا منقضی شده است.'},
+                {"detail": "سبد خرید معتبری برای این توکن مهمان یافت نشد یا منقضی شده است."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        return Response({'detail': 'سبد خرید با موفقیت منتقل شد.', 'cart': cart})
+        return Response({"detail": "سبد خرید با موفقیت منتقل شد.", "cart": cart})
 
 
 class CheckoutApiView(generics.GenericAPIView):
@@ -154,10 +160,10 @@ class CheckoutApiView(generics.GenericAPIView):
 
     def post(self, request):
         """Validate optional coupon input and execute atomic cart checkout."""
-        customer = getattr(request.user, 'customer_profile', None)
+        customer = getattr(request.user, "customer_profile", None)
         if not customer:
             return Response(
-                {'detail': 'فقط کاربران دارای پروفایل مشتری مجاز به ثبت سفارش هستند.'},
+                {"detail": "فقط کاربران دارای پروفایل مشتری مجاز به ثبت سفارش هستند."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -166,7 +172,7 @@ class CheckoutApiView(generics.GenericAPIView):
 
         order = checkout_cart_to_order(
             customer=customer,
-            coupon_code=serializer.validated_data.get('coupon_code'),
+            coupon_code=serializer.validated_data.get("coupon_code"),
         )
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
@@ -179,13 +185,13 @@ class CustomerOrderListApiView(generics.ListAPIView):
 
     def get_queryset(self):
         """Return the requesting customer's orders ordered by newest first."""
-        customer = getattr(self.request.user, 'customer_profile', None)
+        customer = getattr(self.request.user, "customer_profile", None)
         if not customer:
             return Order.objects.none()
         return (
             Order.objects.filter(customer=customer)
-            .prefetch_related('tickets__showtime_seat__seat')
-            .order_by('-created_at')
+            .prefetch_related("tickets__showtime_seat__seat")
+            .order_by("-created_at")
         )
 
 
@@ -194,14 +200,13 @@ class CustomerOrderDetailApiView(generics.RetrieveAPIView):
 
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = OrderSerializer
-    lookup_field = 'order_number'
+    lookup_field = "order_number"
 
     def get_queryset(self):
         """Scope order lookups strictly to the authenticated customer."""
-        customer = getattr(self.request.user, 'customer_profile', None)
+        customer = getattr(self.request.user, "customer_profile", None)
         if not customer:
             return Order.objects.none()
-        return (
-            Order.objects.filter(customer=customer)
-            .prefetch_related('tickets__showtime_seat__seat')
+        return Order.objects.filter(customer=customer).prefetch_related(
+            "tickets__showtime_seat__seat"
         )

@@ -2,7 +2,7 @@ import json
 from django.db import connection
 from django_redis import get_redis_connection
 
-HOLD_TTL_SECONDS = 600 
+HOLD_TTL_SECONDS = 600
 
 HOLD_SEATS_LUA = """
 local owner = ARGV[1]
@@ -53,7 +53,7 @@ return 1
 
 def _schema_prefix() -> str:
     """Return the active tenant schema name used to namespace Redis keys."""
-    return getattr(connection, 'schema_name', 'public')
+    return getattr(connection, "schema_name", "public")
 
 
 def seat_lock_key(showtime_id: int, seat_id: int) -> str:
@@ -102,11 +102,10 @@ def hold_seats_in_redis(*, owner_id: str, showtime_id: int, seat_ids: list[int])
     if not acquired:
         return False
 
-
     old_cart = get_cart(owner_id)
     if old_cart:
-        old_showtime = old_cart['showtime_id']
-        old_seats = set(old_cart['seat_ids'])
+        old_showtime = old_cart["showtime_id"]
+        old_seats = set(old_cart["seat_ids"])
         new_seats = set(seat_ids) if old_showtime == showtime_id else set()
         leftover_seats = old_seats - new_seats
         if leftover_seats:
@@ -128,7 +127,7 @@ def release_cart(owner_id: str) -> None:
     if not cart:
         return
 
-    keys = [seat_lock_key(cart['showtime_id'], sid) for sid in cart['seat_ids']]
+    keys = [seat_lock_key(cart["showtime_id"], sid) for sid in cart["seat_ids"]]
     if keys:
         redis_conn.eval(RELEASE_SEATS_LUA, len(keys), *keys, owner_id)
     redis_conn.delete(cart_key(owner_id))
@@ -149,10 +148,9 @@ def claim_guest_cart(*, guest_token: str, user_id: int) -> dict | None:
     if not cart:
         return None
 
-  
     release_cart(user_owner)
 
-    keys = [seat_lock_key(cart['showtime_id'], sid) for sid in cart['seat_ids']]
+    keys = [seat_lock_key(cart["showtime_id"], sid) for sid in cart["seat_ids"]]
     claimed = redis_conn.eval(
         CLAIM_SEATS_LUA,
         len(keys),
@@ -178,7 +176,7 @@ def get_locked_seats_map(*, showtime_id: int, seat_ids: list[int]) -> dict[int, 
     keys = [seat_lock_key(showtime_id, sid) for sid in seat_ids]
     values = redis_conn.mget(keys)
     return {
-        sid: (val.decode('utf-8') if isinstance(val, bytes) else val)
+        sid: (val.decode("utf-8") if isinstance(val, bytes) else val)
         for sid, val in zip(seat_ids, values)
         if val is not None
     }

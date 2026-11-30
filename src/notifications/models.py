@@ -6,20 +6,20 @@ class SMSLog(models.Model):
     """Audit log recording all outbound SMS messages and provider responses."""
 
     STATUS_CHOICES = (
-        ('PENDING', 'Pending'),
-        ('SENT', 'Sent Successfully'),
-        ('FAILED', 'Failed to Send'),
+        ("PENDING", "Pending"),
+        ("SENT", "Sent Successfully"),
+        ("FAILED", "Failed to Send"),
     )
 
     phone_number = models.CharField(max_length=15)
     message = models.TextField()
-    provider = models.CharField(max_length=50, default='Kavenegar')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    provider = models.CharField(max_length=50, default="Kavenegar")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
     provider_response = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'SMS to {self.phone_number} | {self.status}'
+        return f"SMS to {self.phone_number} | {self.status}"
 
 
 class InAppNotification(models.Model):
@@ -28,7 +28,7 @@ class InAppNotification(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='notifications',
+        related_name="notifications",
     )
     title = models.CharField(max_length=100)
     message = models.TextField()
@@ -36,4 +36,4 @@ class InAppNotification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'Notif for {self.user.username}: {self.title}'
+        return f"Notif for {self.user.username}: {self.title}"

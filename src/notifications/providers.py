@@ -5,7 +5,8 @@ logger = logging.getLogger(__name__)
 
 class BaseSMSProvider:
     """Abstract base interface for SMS delivery providers."""
-    name = 'Base'
+
+    name = "Base"
 
     def send(self, *, phone_number: str, message: str) -> dict:
         """Send an SMS message and return a dict with `success` and `response`."""
@@ -14,14 +15,15 @@ class BaseSMSProvider:
 
 class MockSMSProvider(BaseSMSProvider):
     """Console-logging SMS provider used in development and test environments."""
-    name = 'MockSMS'
+
+    name = "MockSMS"
 
     def send(self, *, phone_number: str, message: str) -> dict:
         """Log the outgoing SMS payload and simulate a successful delivery."""
-        logger.info('[MOCK SMS] To: %s | Message: %s', phone_number, message)
+        logger.info("[MOCK SMS] To: %s | Message: %s", phone_number, message)
         return {
-            'success': True,
-            'response': 'Simulated SMS logged in console.',
+            "success": True,
+            "response": "Simulated SMS logged in console.",
         }
 
 
