@@ -27,7 +27,7 @@ class CinemaListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Cinema
-        fields = ["name", "image", "description", "created_at"]
+        fields = ["name", "image", "description", "created_at","schema_name"]
 
 
 class CinemaDetailSerializer(serializers.ModelSerializer):
