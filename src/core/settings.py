@@ -177,6 +177,8 @@ REST_FRAMEWORK = {
         "user": "120/minute",
     },
     "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardResultsSetPagination",
+    "PAGE_SIZE": 3
 }
 
 SIMPLE_JWT = {
