@@ -1,8 +1,9 @@
 from rest_framework import serializers
-from cinemas.models import Cinema, Movie, MovieImage
+from cinemas.models import Cinema, Movie, MovieImage,CinemaDomain
 from profiles.api.v1.manager import serializers as manager_serializer
 from django.db import transaction
-
+from django.conf import settings
+from django_tenants.utils import get_public_schema_name, schema_context
 
 class CinemaRegisterSerializer(serializers.ModelSerializer):
     """Atomically register a new Cinema tenant along with its Manager account."""
@@ -13,15 +14,19 @@ class CinemaRegisterSerializer(serializers.ModelSerializer):
         fields = "__all__"
         model = Cinema
 
-    @transaction.atomic
     def create(self, validated_data):
-        """Create the Manager profile first, then provision the Cinema tenant."""
+        """Create the Manager, Cinema tenant, and its primary CinemaDomain in the public schema."""
         data = validated_data.pop("manager")
-        manager = manager_serializer.ManagerRegisterSerializer().create(data)
-        cinema = Cinema.objects.create(manager=manager, **validated_data)
-        return cinema
-
-
+        with schema_context(get_public_schema_name()):
+            with transaction.atomic():
+                manager = manager_serializer.ManagerRegisterSerializer().create(data)
+                cinema = Cinema.objects.create(manager=manager, **validated_data)
+                CinemaDomain.objects.create(
+                    domain=f"{cinema.schema_name}.{settings.BASE_DOMAIN}",
+                    tenant=cinema,
+                    is_primary=True,
+                )
+                return cinema
 class CinemaListSerializer(serializers.ModelSerializer):
     """Expose summary fields for listing registered cinemas."""
 
