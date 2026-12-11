@@ -2,8 +2,10 @@ from .serializers import *
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from cinemas.models import Cinema
+from operations.models import Showtime
 from django.shortcuts import get_object_or_404
 from django.db.models import ProtectedError
+from django.utils import timezone
 from cinemas.recommendations import get_recommended_movies
 from rest_framework.views import APIView
 from django.db import connection
@@ -345,3 +347,28 @@ class MovieSearchApiView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+
+
+
+
+
+
+
+
+class BranchMovieListApiView(generics.ListAPIView):
+    serializer_class = MovieListSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        branch_id = self.kwargs["branch_id"]
+        movie_ids = (
+            Showtime.objects.filter(
+                hall__branch_id=branch_id,
+                start_time__gte=timezone.now(),
+            )
+            .values_list("movie_id", flat=True)
+            .distinct()
+        )
+        return Movie.objects.filter(id__in=movie_ids, is_active=True).order_by("-id")
