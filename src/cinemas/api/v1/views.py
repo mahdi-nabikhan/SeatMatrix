@@ -42,9 +42,8 @@ class CinemaListApiView(generics.ListAPIView):
     """List all registered cinemas."""
 
     serializer_class = CinemaListSerializer
-    queryset = Cinema.objects.all()
+    queryset = Cinema.objects.exclude(schema_name="public").order_by("-created_at")
     permission_classes = [permissions.AllowAny]
-
 
 class CinemaDetailApiView(generics.RetrieveAPIView):
     """Retrieve full details of a single cinema by primary key."""
