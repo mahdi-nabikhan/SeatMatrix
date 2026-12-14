@@ -86,8 +86,8 @@ services:
       /bin/sh -c "
       sleep 3;
       mc alias set local http://minio:9000 minioadmin minioadmin123;
-      mc mb --ignore-existing local/seatmatrix-media;
-      mc anonymous set download local/seatmatrix-media;
+      mc mb --ignore-existing local/cinema-media;
+      mc anonymous set download local/cinema-media;
       exit 0;
       "
   elasticsearch:
