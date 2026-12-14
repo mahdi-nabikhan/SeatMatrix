@@ -69,14 +69,27 @@ services:
     container_name: cinema_minio
     command: server /data --console-address ":9001"
     ports:
-      - "9000:9000"  
-      - "9001:9001"   
+      - "9000:9000"
+      - "9001:9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin123
     volumes:
       - minio_data:/data
 
+  minio-init:
+    image: focker.ir/minio/mc:latest
+    container_name: cinema_minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 minioadmin minioadmin123;
+      mc mb --ignore-existing local/cinema-media;
+      mc anonymous set download local/cinema-media;
+      exit 0;
+      "
   elasticsearch:
     image: docker.arvancloud.ir/elasticsearch:8.15.0
     container_name: seatmatrix_es
