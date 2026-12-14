@@ -28,4 +28,4 @@ urlpatterns = [
         name="movie-ai-assistant",
     ),
     path("movies/search/", views.MovieSearchApiView.as_view(), name="movie-search"),
-]
+    path("branches/<int:branch_id>/movies/", views.BranchMovieListApiView.as_view(), name="branch-movies"),]

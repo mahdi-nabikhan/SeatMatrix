@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
-from cinemas.models import Movie
+from cinemas.models import Movie,MovieImage
 from operations.models import (
     Address,
     CinemaBranch,
@@ -394,10 +394,35 @@ class ShowtimeListSerializer(serializers.ModelSerializer):
         ]
 
 
-class ShowtimeDetailSerializer(serializers.ModelSerializer):
-    """Serialize a Showtime along with its full seat availability map."""
+class MovieImageInlineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MovieImage
+        fields = ["id", "image", "caption", "uploaded_at"]
 
-    movie_title = serializers.CharField(source="movie.title", read_only=True)
+
+class ShowtimeMovieSerializer(serializers.ModelSerializer):
+    genre_display = serializers.CharField(source="get_genre_display", read_only=True)
+    gallery_images = MovieImageInlineSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Movie
+        fields = [
+            "id",
+            "title",
+            "description",
+            "genre",
+            "genre_display",
+            "duration_minutes",
+            "poster",
+            "trailer",
+            "gallery_images",
+        ]
+
+
+class ShowtimeDetailSerializer(serializers.ModelSerializer):
+    """Serialize a Showtime along with movie details and its full seat availability map."""
+
+    movie = ShowtimeMovieSerializer(read_only=True)
     hall_name = serializers.CharField(source="hall.name", read_only=True)
     branch_name = serializers.CharField(source="hall.branch.branch_name", read_only=True)
     showtime_seats = ShowtimeSeatSerializer(many=True, read_only=True)
@@ -407,7 +432,6 @@ class ShowtimeDetailSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "movie",
-            "movie_title",
             "hall",
             "hall_name",
             "branch_name",
@@ -415,7 +439,6 @@ class ShowtimeDetailSerializer(serializers.ModelSerializer):
             "base_price",
             "showtime_seats",
         ]
-
 
 class ShowtimeCreateSerializer(serializers.ModelSerializer):
     """Create a future Showtime and auto-populate AVAILABLE ShowtimeSeat rows."""

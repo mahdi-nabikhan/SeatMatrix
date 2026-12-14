@@ -32,8 +32,14 @@ class PaymentRequestApiView(generics.GenericAPIView):
             customer=customer,
         )
 
-        callback_url = request.build_absolute_uri(reverse("payment-verify"))
+        origin = request.headers.get("Origin")
+        if origin:
+            callback_url = f"{origin.rstrip('/')}/payment/callback"
+        else:
+            callback_url = request.build_absolute_uri(reverse("payment-verify"))
+
         result = initiate_payment(order=order, callback_url=callback_url)
+        
 
         return Response(
             {

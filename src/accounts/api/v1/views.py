@@ -165,12 +165,66 @@ class UsernameJwtLoginAPIview(generics.GenericAPIView):
 
 
 class CheckUserLoginApiview(generics.GenericAPIView):
-    """Return the authenticated user's username to verify active session state."""
+    """Return authenticated user profile, role, and tenant-scoped permissions."""
+
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        """Return the current authenticated user's username."""
-        return Response({"detail": request.user.username})
+        user = request.user
+        tenant = getattr(request, "tenant", None)
+        is_tenant = bool(tenant and tenant.schema_name != "public")
 
+        role = "customer"
+        if user.is_superuser:
+            role = "superuser"
+        elif Manager.objects.filter(user=user).exists():
+            role = "manager"
+        elif Staff.objects.filter(user=user, is_active=True).exists():
+            role = "staff"
+
+        is_tenant_manager = False
+        is_tenant_staff = False
+        managed_branch_ids = []
+        tenant_data = None
+
+        if is_tenant:
+            tenant_data = {
+                "id": tenant.id,
+                "name": tenant.name,
+                "schema_name": tenant.schema_name,
+            }
+            manager_profile = getattr(user, "manager_profile", None)
+            if user.is_superuser or (
+                manager_profile and getattr(tenant, "manager_id", None) == manager_profile.id
+            ):
+                is_tenant_manager = True
+
+            staff_profile = getattr(user, "staff_profile", None)
+            if staff_profile and staff_profile.is_active and staff_profile.cinema_id == tenant.id:
+                is_tenant_staff = True
+                from operations.models import CinemaBranch
+
+                managed_branch_ids = list(
+                    CinemaBranch.objects.filter(
+                        branch_admins__user=user,
+                        branch_admins__is_active=True,
+                    ).values_list("id", flat=True)
+                )
+
+        return Response(
+            {
+                "detail": user.username,
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "phone_number": getattr(user, "phone_number", None),
+                "role": role,
+                "is_tenant_manager": is_tenant_manager,
+                "is_tenant_staff": is_tenant_staff,
+                "managed_branch_ids": managed_branch_ids,
+                "tenant": tenant_data,
+            }
+        )
 
 class LogoutApiView(generics.GenericAPIView):
     """Log out an authenticated user by clearing JWT access and refresh cookies."""
