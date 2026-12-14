@@ -1,5 +1,5 @@
 from .serializers import *
-from rest_framework import generics, status, permissions
+from rest_framework import generics, status, permissions,filters
 from rest_framework.response import Response
 from cinemas.models import Cinema
 from operations.models import Showtime
@@ -36,7 +36,7 @@ class CinemaRegisterApiView(generics.CreateAPIView):
 
     serializer_class = CinemaRegisterSerializer
     permission_classes = [permissions.AllowAny]
-
+    
 
 class CinemaListApiView(generics.ListAPIView):
     """List all registered cinemas."""
@@ -44,6 +44,8 @@ class CinemaListApiView(generics.ListAPIView):
     serializer_class = CinemaListSerializer
     queryset = Cinema.objects.exclude(schema_name="public").order_by("-created_at")
     permission_classes = [permissions.AllowAny]
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["name", "description", "schema_name"]
 
 class CinemaDetailApiView(generics.RetrieveAPIView):
     """Retrieve full details of a single cinema by primary key."""
