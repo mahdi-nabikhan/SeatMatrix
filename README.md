@@ -15,10 +15,9 @@
 
 ## 🎥 End-to-End Demo (User Booking Flow)
 
-<!-- Drag and drop your 30–50s .mp4 screen recording directly here in GitHub's README editor -->
-> **Full Walkthrough (~45s):** User Login → Browsing Cinemas & Branches → Selecting Movie & Showtime → Real-Time Seat Map & Redis Seat Hold → Coupon & Checkout → Viewing Issued Tickets in Customer Profile (`/profile`).
+▶️ **[Watch Full End-to-End Demo Video (MP4 — 90s)](./docs/assets/demo_seatmatrix.mp4)**
 
-*(Drop your `.mp4` recording here in GitHub's web editor to embed the native video player.)*
+> **Full Walkthrough (90s):** User Login → Browsing Cinemas & Branches → Selecting Movie & Showtime → Real-Time Seat Map & Redis Seat Hold → Coupon & Checkout → Viewing Issued Tickets in Customer Profile (`/profile`).
 
 ---
 
@@ -77,7 +76,7 @@ For deep-dive architectural specs and design decisions, see the [`docs/`](./docs
 
 ```text
 SeatMatrix/
-├── docs/                # Architecture, System Design, ADRs, DB, API & Security docs
+├── docs/                # Architecture, System Design, ADRs, DB, API, Security & Demo Video
 └── src/
     ├── accounts/        # Custom User, JWT HttpOnly Cookie Auth, OTP
     ├── cinemas/         # Tenant (Cinema), Domains, Shared Movies, ES Search, AI Assistant
