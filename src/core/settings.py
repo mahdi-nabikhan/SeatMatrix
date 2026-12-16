@@ -74,9 +74,10 @@ AUTH_USER_MODEL = "accounts.User"
 DATABASE_ROUTERS = ("django_tenants.routers.TenantSyncRouter",)
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",  # Before CommonMiddleware
     "django_tenants.middleware.main.TenantMainMiddleware",  # Must stay first
     "django.middleware.security.SecurityMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  # Before CommonMiddleware
+
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -115,6 +116,7 @@ DATABASES = {
         "PASSWORD": os.getenv("POSTGRES_PASSWORD", "123"),
         "HOST": os.getenv("POSTGRES_HOST", "db"),
         "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
     }
 }
 
